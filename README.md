@@ -41,6 +41,14 @@ sudo ln -s "$PWD/akshara-launcher.sh" /usr/local/bin/akshara   # symlink, not co
 sudo cp akshara.desktop /usr/share/applications/
 ```
 
+### Optional: add to the Start menu (Windows)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File install-windows.ps1
+```
+
+This syncs the uv environment and adds an Akshara shortcut to the Start menu; add `-Desktop` to put one on the desktop too. The shortcut runs `main.py` from this folder without a console window, so keep the folder where it is. Pin it to Start or the taskbar from the Start menu. Without a console, output and errors go to `akshara.log` next to the database.
+
 ## Usage
 
 ```bash
@@ -153,6 +161,8 @@ sudo rm /usr/local/bin/akshara
 sudo rm /usr/share/applications/akshara.desktop
 rm -rf .venv   # the uv environment lives inside the repo
 ```
+
+On Windows, remove the shortcuts with `powershell -ExecutionPolicy Bypass -File install-windows.ps1 -Uninstall`.
 
 ## License
 
