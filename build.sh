@@ -8,15 +8,11 @@ echo "🔧 Building AKSHARA standalone application..."
 # Ensure we're in the project directory
 cd "$(dirname "$0")"
 
-# Activate conda environment
-source ~/anaconda3/etc/profile.d/conda.sh
-conda activate akshara
-
 # Clean previous builds
 rm -rf build dist
 
-# Build with PyInstaller
-pyinstaller \
+# Build with PyInstaller (from the uv environment, including the dev group)
+uv run --group dev pyinstaller \
     --name="akshara" \
     --onefile \
     --windowed \

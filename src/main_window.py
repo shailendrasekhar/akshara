@@ -274,6 +274,20 @@ class MainWindow(QMainWindow):
         library_action.triggered.connect(self._toggle_library)
         view_menu.addAction(library_action)
 
+        view_menu.addSeparator()
+
+        # Window-level shortcuts so the arrows turn pages even when the page
+        # view (a scroll area, which consumes arrow keys) has keyboard focus.
+        prev_page_action = QAction("&Previous Page", self)
+        prev_page_action.setShortcut(QKeySequence(Qt.Key.Key_Left))
+        prev_page_action.triggered.connect(self._prev_page)
+        view_menu.addAction(prev_page_action)
+
+        next_page_action = QAction("&Next Page", self)
+        next_page_action.setShortcut(QKeySequence(Qt.Key.Key_Right))
+        next_page_action.triggered.connect(self._next_page)
+        view_menu.addAction(next_page_action)
+
         # Speech menu
         speech_menu = menubar.addMenu("&Speech")
         
@@ -289,10 +303,10 @@ class MainWindow(QMainWindow):
         
         speech_menu.addSeparator()
         
-        pause_action = QAction("&Pause/Resume", self)
-        pause_action.setShortcut(QKeySequence("Space"))
-        pause_action.triggered.connect(self._toggle_pause)
-        speech_menu.addAction(pause_action)
+        play_pause_action = QAction("&Play/Pause", self)
+        play_pause_action.setShortcut(QKeySequence("Space"))
+        play_pause_action.triggered.connect(self._play_or_pause)
+        speech_menu.addAction(play_pause_action)
         
         stop_action = QAction("S&top", self)
         stop_action.setShortcut(QKeySequence("Escape"))
@@ -663,6 +677,13 @@ class MainWindow(QMainWindow):
         else:
             self.status_label.setText("Select text on the PDF first")
     
+    def _play_or_pause(self):
+        """Space: pause/resume while reading, otherwise start reading the page."""
+        if self.tts_engine.is_speaking:
+            self._toggle_pause()
+        elif self.pdf_doc.is_loaded:
+            self._play_page()
+
     def _toggle_pause(self):
         if self.tts_engine.is_speaking:
             if self.tts_engine.is_paused:
@@ -776,23 +797,6 @@ class MainWindow(QMainWindow):
             file_path = urls[0].toLocalFile()
             if file_path.lower().endswith('.pdf'):
                 self._load_pdf(file_path)
-    
-    def keyPressEvent(self, event):
-        if event.key() == Qt.Key.Key_Left:
-            self._prev_page()
-        elif event.key() == Qt.Key.Key_Right:
-            self._next_page()
-        elif event.key() == Qt.Key.Key_Space:
-            if self.tts_engine.is_speaking:
-                self._toggle_pause()
-            elif self.pdf_doc.is_loaded:
-                self._play_page()
-        elif event.key() == Qt.Key.Key_Escape:
-            self._stop()
-        elif event.key() == Qt.Key.Key_L:
-            self._toggle_library()
-        else:
-            super().keyPressEvent(event)
     
     def closeEvent(self, event):
         self.tts_engine.cleanup()

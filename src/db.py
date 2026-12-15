@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS documents (
 
 CREATE TABLE IF NOT EXISTS sessions (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    document_id  TEXT NOT NULL REFERENCES documents(id),
+    document_id  TEXT REFERENCES documents(id),   -- NULL: timer ran with no PDF open
     started_at   INTEGER NOT NULL,
     ended_at     INTEGER,
     phase        TEXT NOT NULL,           -- focus | break | long
@@ -120,6 +120,45 @@ class Store:
         self._conn.execute("PRAGMA foreign_keys=ON;")
         self._conn.executescript(SCHEMA)
         self._conn.commit()
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """Bring databases created by older versions up to the current schema."""
+        cols = {r["name"]: r for r in self._conn.execute("PRAGMA table_info(sessions)")}
+        if cols["document_id"]["notnull"]:
+            # sessions.document_id used to be NOT NULL, so a Pomodoro started
+            # before any PDF was open violated the foreign key and crashed the
+            # app. SQLite can't drop NOT NULL in place: rebuild the table.
+            self._conn.execute("PRAGMA foreign_keys=OFF;")   # no-op inside a transaction
+            try:
+                self._conn.executescript("""
+                    BEGIN;
+                    CREATE TABLE sessions_new (
+                        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                        document_id  TEXT REFERENCES documents(id),
+                        started_at   INTEGER NOT NULL,
+                        ended_at     INTEGER,
+                        phase        TEXT NOT NULL,
+                        duration_s   INTEGER NOT NULL,
+                        completed    INTEGER NOT NULL DEFAULT 0,
+                        pages_read   INTEGER NOT NULL DEFAULT 0,
+                        words_heard  INTEGER NOT NULL DEFAULT 0
+                    );
+                    INSERT INTO sessions_new
+                        SELECT id, document_id, started_at, ended_at, phase,
+                               duration_s, completed, pages_read, words_heard
+                        FROM sessions;
+                    DROP TABLE sessions;
+                    ALTER TABLE sessions_new RENAME TO sessions;
+                    CREATE INDEX IF NOT EXISTS idx_sessions_doc_started
+                        ON sessions(document_id, started_at);
+                    COMMIT;
+                """)
+            except Exception:
+                self._conn.rollback()
+                raise
+            finally:
+                self._conn.execute("PRAGMA foreign_keys=ON;")
 
     # context-manager for atomic blocks
     @contextmanager
@@ -161,7 +200,7 @@ class Store:
         return [DocumentRow(**dict(r)) for r in rows]
 
     # ---- sessions ----
-    def start_session(self, doc_id: str, phase: str, planned_s: int) -> int:
+    def start_session(self, doc_id: Optional[str], phase: str, planned_s: int) -> int:
         with self.tx() as c:
             cur = c.execute(
                 "INSERT INTO sessions (document_id, started_at, phase, duration_s) VALUES (?, ?, ?, ?)",

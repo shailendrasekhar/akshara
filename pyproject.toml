@@ -1,0 +1,26 @@
+[project]
+name = "akshara"
+version = "0.1.0"
+description = "PDF reader for focused reading: neural text-to-speech, Pomodoro timer and reading analytics"
+readme = "README.md"
+license = "MIT"
+# kokoro (and its misaki G2P) support Python < 3.13
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "PyQt6>=6.6",
+    "PyMuPDF>=1.23",
+    "kokoro>=0.9.4",       # pulls in torch
+    "numpy>=1.24",
+    "sounddevice>=0.5",    # PortAudio playback; wheels bundle PortAudio on Windows/macOS
+    # spaCy model used by Kokoro's English G2P. Declared here because misaki
+    # otherwise downloads it at first use via pip, which uv environments don't have.
+    "en-core-web-sm",
+]
+
+[dependency-groups]
+dev = [
+    "pyinstaller>=6.0",
+]
+
+[tool.uv.sources]
+en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Akshara</title>
+<link rel="icon" type="image/png" href="assets/akshara-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600&family=Tiro+Devanagari+Sanskrit:ital@0;1&display=swap">
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/web/pdf_viewer.css">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="app.js"></script>
+</head>
+<body data-screen="library">
+<input type="file" id="file-input" accept="application/pdf,.pdf" hidden>
+
+<header class="bar">
+  <a class="brand" href="#library" id="home-link" aria-label="Akshara, your library">
+    <img class="mark mark-ink" src="assets/akshara-mark.png" alt="">
+    <img class="mark mark-paper" src="assets/akshara-mark-light.png" alt="">
+    <span class="serif brand-name">Akshara</span>
+  </a>
+  <div class="doc-title reader-only">
+    <div class="serif doc-name" id="doc-name"></div>
+    <div class="doc-author" id="doc-author"></div>
+  </div>
+  <nav class="tools" aria-label="Tools">
+    <div class="stepper reader-only">
+      <button class="icon-btn" id="prev-page" aria-label="Previous page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <label class="page-field"><span class="visually-hidden">Page</span><input id="page-input" type="number" min="1" value="1" inputmode="numeric"><span id="page-total">/ 1</span></label>
+      <button class="icon-btn" id="next-page" aria-label="Next page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+    </div>
+    <div class="stepper zoom reader-only">
+      <button class="icon-btn" id="zoom-out" aria-label="Zoom out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <button class="zoom-label" id="zoom-label" title="Fit to width">Fit width</button>
+      <button class="icon-btn" id="zoom-in" aria-label="Zoom in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+    <button class="btn btn-ink library-only open-pdf">Open a PDF</button>
+    <button class="icon-btn ring" id="theme-btn" aria-label="Switch to night reading"></button>
+  </nav>
+</header>
+
+<!-- ============ Library ============ -->
+<main id="library" class="screen">
+  <div class="lib-wrap">
+    <section class="hero">
+      <div class="hero-text">
+        <span class="hang">Library</span>
+        <h1 class="serif">Every book, read aloud.</h1>
+        <p class="lead">Open a PDF and Akshara reads it sentence by sentence, lighting each one as it is spoken. The voice runs on your device; your books never leave this browser.</p>
+        <div class="row">
+          <button class="btn btn-ink btn-lg open-pdf">Open a PDF</button>
+          <span class="muted drop-hint">or drop one anywhere on this page</span>
+        </div>
+      </div>
+      <figure class="akshara-word" aria-hidden="true">
+        <span class="serif" lang="sa">अक्षर</span>
+        <figcaption><i class="serif">akṣara</i> · a letter, a syllable; literally, that which does not perish</figcaption>
+      </figure>
+    </section>
+
+    <section class="continue" id="continue" aria-label="Continue reading" hidden>
+      <div class="cover cover-soft serif" id="continue-cover" aria-hidden="true"></div>
+      <div class="continue-text">
+        <span class="muted" id="continue-when"></span>
+        <h2 class="serif" id="continue-title"></h2>
+        <span class="muted" id="continue-author"></span>
+        <div class="progress"><div class="progress-line"><div class="fill" id="continue-fill"></div><div class="tick" id="continue-tick"></div></div><span id="continue-pages"></span></div>
+      </div>
+      <button class="btn btn-lamp btn-lg" id="continue-btn">Resume reading</button>
+    </section>
+
+    <div class="lib-row">
+      <section class="shelf" aria-label="All books">
+        <span class="hang" id="shelf-label">All books</span>
+        <div class="grid" id="grid"></div>
+        <p class="muted empty" id="shelf-empty">Your books will appear here once you open one.</p>
+      </section>
+      <aside class="lib-side">
+        <div class="stack">
+          <span class="hang">This week</span>
+          <div class="serif week-total" id="week-total"></div>
+          <div class="bars" id="week-bars" role="img" aria-label="Focus minutes per day this week"></div>
+          <div class="bar-days" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+          <span id="week-rounds"></span>
+        </div>
+        <div class="stack tight">
+          <span class="hang">On this device</span>
+          <span id="device-voice"></span>
+          <span id="device-books"></span>
+          <span class="muted small">Nothing is uploaded. Clearing this site's data in your browser removes your books and history.</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<!-- ============ Reader ============ -->
+<div id="reader" class="screen" hidden>
+  <div class="reader-body">
+    <section class="pages" id="pages" aria-label="Pages"></section>
+    <aside class="side" aria-label="Reading">
+      <div class="stack">
+        <span class="hang">Now reading</span>
+        <p class="serif np-sentence" data-np="sentence">Press play, or double-click any sentence on the page to start there.</p>
+        <p class="muted np-next" data-np="next"></p>
+        <div class="ticks" data-np="ticks" aria-hidden="true"></div>
+        <span class="muted small" data-np="where"></span>
+      </div>
+      <div class="stack">
+        <span class="hang">Focus</span>
+        <div class="focus-row">
+          <svg class="ring" width="112" height="112" viewBox="0 0 112 112" role="img" aria-labelledby="focus-time">
+            <circle cx="56" cy="56" r="48" class="ring-track"/>
+            <circle cx="56" cy="56" r="48" class="ring-fill" id="ring-fill" transform="rotate(-90 56 56)"/>
+            <text x="56" y="64" text-anchor="middle" class="ring-text" id="focus-time">25:00</text>
+          </svg>
+          <div class="stack tight">
+            <span id="focus-round">Round 1 of 4</span>
+            <div class="row tight">
+              <button class="btn btn-line" id="focus-toggle">Start</button>
+              <button class="btn btn-line" id="focus-skip">Skip</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="stack tight">
+        <span class="hang">Voice</span>
+        <label class="select-row"><span class="visually-hidden">Voice</span>
+          <select id="voice-select">
+            <option value="af_heart">Heart · American English</option>
+            <option value="af_bella">Bella · American English</option>
+            <option value="am_michael">Michael · American English</option>
+            <option value="bf_emma">Emma · British English</option>
+            <option value="bm_george">George · British English</option>
+          </select>
+        </label>
+        <span class="muted small" id="voice-status">The voice loads the first time you press play.</span>
+        <span class="muted small" id="voice-speed"></span>
+        <button class="link-btn" id="voice-change">Change voice type</button>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="player">
+    <div class="np-mobile">
+      <span class="hang">Now reading</span>
+      <p class="serif np-sentence" data-np="sentence">Press play, or double-click any sentence to start there.</p>
+      <div class="ticks" data-np="ticks" aria-hidden="true"></div>
+    </div>
+    <div class="transport">
+      <button class="btn btn-line focus-chip" id="focus-chip" aria-label="Focus timer">25:00</button>
+      <button class="icon-btn" id="prev-sentence" aria-label="Previous sentence"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 19L9 12l9-7v14z"/><path d="M6 5v14"/></svg></button>
+      <button class="play-btn" id="play-btn" aria-label="Play"></button>
+      <button class="icon-btn" id="next-sentence" aria-label="Next sentence"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5l9 7-9 7V5z"/><path d="M18 5v14"/></svg></button>
+      <button class="icon-btn stop-btn" id="stop-btn" aria-label="Stop"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5.5" y="5.5" width="13" height="13" rx="2"/></svg></button>
+      <span class="muted player-status" id="player-status" role="status" aria-live="polite">Double-click a sentence to read from there</span>
+      <button class="btn btn-line speed-cycle" id="speed-cycle" aria-label="Speed">1×</button>
+    </div>
+    <div class="speeds" role="group" aria-label="Speed">
+      <span class="muted small">Speed</span>
+      <button class="btn btn-line speed" data-speed="0.75">0.75×</button>
+      <button class="btn btn-line speed" data-speed="1" aria-pressed="true">1×</button>
+      <button class="btn btn-line speed" data-speed="1.25">1.25×</button>
+      <button class="btn btn-line speed" data-speed="1.5">1.5×</button>
+    </div>
+  </footer>
+</div>
+
+<!-- ============ First run: voice ============ -->
+<dialog id="voice-dialog" aria-labelledby="voice-title">
+  <span class="serif voice-glyph" lang="sa" aria-hidden="true">अ</span>
+  <h2 class="serif" id="voice-title">Give Akshara a voice</h2>
+  <p class="muted">Akshara reads with Kokoro, a neural voice that runs entirely in this browser. It downloads once, then works offline.</p>
+  <fieldset class="choices">
+    <legend class="visually-hidden">Voice</legend>
+    <label class="choice"><input type="radio" name="voice-kind" value="neural" checked>
+      <span><span class="choice-title">Neural voice · Kokoro</span><span class="muted" id="neural-size">92 MB, once. Natural speech, made on your device.</span></span></label>
+    <label class="choice"><input type="radio" name="voice-kind" value="system">
+      <span><span class="choice-title">System voice</span><span class="muted">No download. Your device's own voice; flatter.</span></span></label>
+  </fieldset>
+  <div class="device-line" id="device-line"></div>
+  <div class="download" id="download" hidden>
+    <div class="row between"><span class="strong">Downloading the voice</span><span class="muted tabular" id="download-count"></span></div>
+    <div class="progress-line"><div class="fill" id="download-fill"></div><div class="tick" id="download-tick"></div></div>
+    <span class="muted small">You can start with the system voice while this finishes.</span>
+  </div>
+  <div class="row between dialog-actions">
+    <button class="btn btn-text" id="voice-cancel">Cancel</button>
+    <button class="btn btn-ink btn-lg" id="voice-go">Download and start</button>
+  </div>
+</dialog>
+
+<div class="drop-overlay" id="drop-overlay" hidden><span class="serif">Drop the PDF to open it</span></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

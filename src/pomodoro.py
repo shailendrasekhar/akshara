@@ -286,7 +286,7 @@ class PomodoroPanel(QWidget):
         if self._active is None:
             self._active = _ActiveSession(
                 db_id=self.store.start_session(
-                    self._doc_id or "unattached",
+                    self._doc_id,   # None if no PDF is open yet
                     self._phase,
                     self._total,
                 ),
